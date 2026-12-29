@@ -1,13 +1,26 @@
-# Trading OS
+# Livstips
 
-Mobiltilpasset, lokal XAUUSD-assistent. Ingen automatiske ordre eller betalt AI-API. Appen lagrer data i IndexedDB i nettleseren, ikke i dette offentlige repositoryet.
+En mobilvennlig app med daglige livstips, egne tips, favoritter og historikk. Temaene er relasjoner, egenomsorg, læring og utvikling, glede og balanse og hverdagsvaner.
 
-## Kom i gang
+## Åpne appen
 
-1. Aktiver GitHub Pages fra Settings → Pages → Deploy from a branch → main → /(root).
-2. Åpne Pages-lenken på iPhone i Safari, og legg til på hjemskjermen.
-3. Legg inn dine faktiske strategiregler og merkede referansetrades.
-4. Last opp setup, velg referanser, kopier prompt, legg ved aktuelle bilder i ChatGPT og importer JSON-svaret.
-5. Lag en varselsbetingelse i appen, importer Pine-koden i TradingView og opprett/test et mobilvarsel. Varsling er ikke aktivert av appen selv.
+Bruk GitHub Pages med **Settings → Pages → Deploy from a branch → main → /(root)**. Åpne Pages-adressen på iPhone i Safari. Velg Del → Legg til på hjemskjermen.
 
-Ingen live markedsdata eller synkronisering med ChatGPT/TradingView. Sjekk regeloppfyllelse manuelt; analysen er ikke garanti for avkastning. Pine-skriptet er et generisk varsel om en hendelse, ikke en implementasjon av en full tradingstrategi. Eksporter sikkerhetskopi regelmessig. Skjermbilder komprimeres til JPEG ved lokal lagring for å begrense plassbruk.
+## Bruk
+
+- **I dag** viser tre tips som skifter etter lokal dato.
+- **Utforsk** lar deg søke, velge tema og legge til egne tips.
+- **Lagret** viser bokmerkene dine.
+- **Historikk** viser handlinger du har markert som gjort.
+
+Favoritter, egne tips og historikk lagres lokalt i nettleseren. De synkroniseres ikke mellom enheter. Sletting av nettstedsdata kan fjerne dem. Appen kan brukes uten nett etter at filene er bufret av service workeren. Ved oppdatering av appen bør cacheversjonen i sw.js økes.
+
+## Filer
+
+- index.html – appens struktur
+- styles.css – design og mobiltilpasning
+- app.js – tips og funksjoner
+- manifest.webmanifest og ikoner – hjemskjerm
+- sw.js – frakoblet bruk
+
+Ingen tradingkonto, API-nøkkel eller ekstern tjeneste er nødvendig.
