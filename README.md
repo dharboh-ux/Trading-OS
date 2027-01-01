@@ -1,20 +1,15 @@
 # Livstips
 
-En mobilvennlig app for personlige verdier og daglig inspirasjon.
+Alt innhold ligger på én side. Forslagene kan redigeres og slettes.
 
-## Mitt kompass
+- «Mitt» samler hvem du vil være, verdier og påminnelser.
+- Vaner kan krysses av for dagen.
+- Sitater og tips vises i samme oversikt. Trykk på et tips for å lese mer.
+- «Legg til» lar deg legge inn eget innhold.
+- Søk og filtre er valgfrie. Historikk ligger nederst.
 
-Forsiden samler hvem du vil være, verdiene dine og egne påminnelser. Trykk «Legg til noe» eller pluss ved en seksjon. Trykk på et notat for å endre eller slette det. Startpunktene er forslag som kan redigeres eller fjernes.
-
-## Tips og samling
-
-- I dag viser tre tips som skifter etter lokal dato.
-- Tips har søk, kategorier og egne tips.
-- Samling viser bokmerker og historikk.
-- Små vaner over tid viser eksempler på hvor mye tid korte daglige vaner blir til.
-
-Notater, favoritter og historikk lagres lokalt i nettleseren med samme lagringsnøkkel som før. De synkroniseres ikke mellom enheter. Sletting av nettstedsdata kan fjerne dem.
+Tidligere kompassnotater, egne tips, favoritter og historikk beholdes med samme lagringsnøkkel. Data lagres lokalt i nettleseren og synkroniseres ikke mellom enheter. Sletting av nettstedsdata kan fjerne dem.
 
 ## GitHub Pages
 
-Bruk Settings → Pages → Deploy from a branch → main → /(root). Åpne Pages-adressen i Safari og velg Del → Legg til på hjemskjermen. Appen kan brukes uten nett etter at service workeren har bufret filene. Øk cacheversjonen i sw.js ved senere oppdateringer.
+Bruk Settings → Pages → Deploy from a branch → main → /(root). Åpne Pages-adressen i Safari og velg Del → Legg til på hjemskjermen. Appen kan brukes uten nett etter at service workeren har bufret filene. Øk cacheversjonen i sw.js ved oppdateringer.

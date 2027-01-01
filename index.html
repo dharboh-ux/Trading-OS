@@ -13,33 +13,34 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
-<header class="topbar">
-  <div class="topinner">
-    <a class="brand" href="#compass" aria-label="Livstips, til forsiden"><span class="brandmark" data-icon="leaf"></span><span>Livstips</span></a>
-    <nav class="desktopnav" aria-label="Hovedmeny" id="desktopnav"></nav>
-    <span class="todaydate" id="todaydate"></span>
-  </div>
-</header>
-<main id="main" tabindex="-1"></main>
-<nav class="bottomnav" aria-label="Mobilmeny" id="bottomnav"></nav>
-<dialog id="detail"><div id="detailbody"></div></dialog>
+<main>
+  <header class="pagehead">
+    <div>
+      <div class="brand"><span class="brandmark" data-icon="leaf"></span>Livstips</div>
+      <h1>Min oversikt</h1>
+      <p>Verdier, vaner, sitater og tips samlet på ett sted.</p>
+    </div>
+    <button class="primary" data-add="reminder"><span data-icon="plus"></span>Legg til</button>
+  </header>
+  <label class="sr-only" for="search">Søk i alt innhold</label>
+  <input id="search" class="search" type="search" placeholder="Søk i oversikten …">
+  <div class="filters" id="filters" aria-label="Filtrer oversikten"></div>
+  <p id="storagewarn" class="warning" role="alert" hidden>Lagringen kunne ikke leses eller brukes. Endringer kan gå tapt.</p>
+  <div id="feed"></div>
+  <details class="history"><summary>Historikk</summary><div id="historybody"></div></details>
+  <p class="note">Endringer lagres i denne nettleseren. Startforslagene kan endres eller slettes.</p>
+</main>
 <dialog id="editor">
-  <form id="tipform">
-    <div class="dialoghead"><h2>Eget livstips</h2><button type="button" class="iconbtn close" data-close="editor" aria-label="Lukk" data-icon="x"></button></div>
-    <label for="tiptitle">Tittel</label><input id="tiptitle" required maxlength="70" placeholder="Hva vil du huske?">
-    <label for="tipcat">Kategori</label><select id="tipcat"></select>
-    <label for="tipwhy">Hvorfor er det nyttig?</label><textarea id="tipwhy" maxlength="400" required rows="3"></textarea>
-    <label for="tipaction">En liten handling</label><textarea id="tipaction" maxlength="250" required rows="2"></textarea>
-    <button class="primary" type="submit">Lagre eget tips</button>
-  </form>
-</dialog>
-<dialog id="compasseditor">
-  <form id="compassform">
-    <div class="dialoghead"><h2 id="compassheading">Legg til i kompasset</h2><button type="button" class="iconbtn" data-close="compasseditor" aria-label="Lukk" data-icon="x"></button></div>
-    <label for="compasskind">Plassering</label><select id="compasskind"></select>
-    <label for="compasstitle">Tittel</label><input id="compasstitle" required maxlength="90" placeholder="For eksempel «Jeg vil være en god lytter»">
-    <label for="compassdetail">Utdyping (valgfritt)</label><textarea id="compassdetail" rows="3" maxlength="500" placeholder="Hva betyr det for deg?"></textarea>
-    <div class="formactions"><button type="button" id="removecompass" class="danger" hidden>Slett</button><button class="primary" type="submit">Lagre</button></div>
+  <form id="itemform">
+    <div class="dialoghead"><h2 id="editorheading">Legg til noe</h2><button type="button" class="iconbtn" data-close="editor" aria-label="Lukk" data-icon="x"></button></div>
+    <label for="itemkind">Type</label><select id="itemkind"></select>
+    <label for="itemtitle">Tittel eller sitat</label><input id="itemtitle" required maxlength="180" placeholder="Skriv her">
+    <label for="itemdetail" id="detaillabel">Tekst / utdyping (valgfritt)</label><textarea id="itemdetail" rows="3" maxlength="1000"></textarea>
+    <div id="tipfields" hidden>
+      <label for="itemcategory">Tema</label><select id="itemcategory"></select>
+      <label for="itemaction">En handling</label><textarea id="itemaction" rows="2" maxlength="400"></textarea>
+    </div>
+    <div class="formactions"><button type="button" id="removeitem" class="danger" hidden>Slett</button><button type="submit" class="primary">Lagre</button></div>
   </form>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
