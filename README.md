@@ -1,6 +1,6 @@
 # Livstips
 
-En mobilvennlig app med egne sider for Kompass, Påminnelser, Vaner, Sitater, Tips og Lagret.
+En mobilvennlig app med egne sider for Kompass, Påminnelser, Vaner, Tips og Lagret.
 
 - Kompasset viser hvem du vil være, verdier og prioriteringer.
 - Legg til, rediger og slett innhold på hver side.

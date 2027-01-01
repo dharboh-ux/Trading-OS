@@ -65,14 +65,8 @@ function dailyTips(d=new Date()){
 const KEY='livstips.v1';
 const KINDS={
   person:'Hvem jeg vil være',value:'Dette står jeg for',priority:'Viktigst for meg',reminder:'Mine påminnelser',
-  habit:'Vaner',quote:'Sitater',tip:'Tips'
+  habit:'Vaner',quote:'Tidligere innhold',tip:'Tips'
 };
-const GROUPS=[
-  {label:'Alt',kinds:Object.keys(KINDS)},
-  {label:'Mitt',kinds:['person','value','priority','reminder']},
-  {label:'Vaner',kinds:['habit']},{label:'Sitater',kinds:['quote']},
-  {label:'Tips',kinds:['tip']},{label:'Lagret',kinds:Object.keys(KINDS)}
-];
 const SEED_COMPASS=[
   ['start-1','person','En som lytter og viser omtanke','Jeg vil huske det folk forteller og følge opp senere.'],
   ['start-2','person','En trygg kjæreste og venn','Jeg vil sette av tid til menneskene jeg er glad i.'],
@@ -85,9 +79,6 @@ const SEED_COMPASS=[
 const SEED_EXTRA=[
   ['seed-h1','habit','Les i 10 minutter','Finn et tidspunkt som passer deg.'],
   ['seed-h2','habit','Følg opp noen','Send en kort melding eller spør hvordan det går.'],
-  ['seed-q1','quote','Gi det lille du gjør i dag litt plass i morgendagen.','Egen formulering'],
-  ['seed-q2','quote','Du kan være seriøs om det viktige og fortsatt le mye.','Egen formulering'],
-  ['seed-q3','quote','Vær den som gjør det litt lettere å være seg selv.','Egen formulering']
 ].map(([id,kind,title,detail])=>({id,kind,title,detail}));
 const PERSPECTIVES=[
   ['Håndstående','5 minutter daglig','30 t 25 min på ett år. På 40 år blir det omtrent 1 217 timer.'],
@@ -183,7 +174,7 @@ function allItems(){
   const tips=BUILTINS.filter(t=>!state.hiddenTips.includes(t.id)).map(t=>{
     const o=state.tipOverrides[t.id];return o&&typeof o.title==='string'&&typeof o.detail==='string'?{...t,...o,id:t.id,kind:'tip',builtin:true}:t;
   });
-  return [...state.compass,...state.extras,...tips,...custom];
+  return [...state.compass,...state.extras,...tips,...custom].filter(x=>x.kind!=='quote');
 }
 function findItem(id){return allItems().find(x=>x.id===id)}
 function isSaved(id){return state.saved.includes(id)}
@@ -204,9 +195,8 @@ const PAGES={
   compass:{title:'Mitt kompass',label:'Kompass',icon:'compass',kinds:['person','value','priority'],add:'person',sub:'Hvem jeg vil være, hva jeg står for og hva som betyr mest.'},
   reminders:{title:'Mine påminnelser',label:'Påminnelser',icon:'leaf',kinds:['reminder'],add:'reminder',sub:'Tanker jeg vil huske i hverdagen.'},
   habits:{title:'Vaner',label:'Vaner',icon:'check',kinds:['habit'],add:'habit',sub:'Små handlinger du kan krysse av hver dag.'},
-  quotes:{title:'Sitater',label:'Sitater',icon:'book',kinds:['quote'],add:'quote',sub:'Ord og tanker du vil ta vare på.'},
   tips:{title:'Livstips',label:'Tips',icon:'spark',kinds:['tip'],add:'tip',sub:'Råd, ideer og små vaner over tid.'},
-  saved:{title:'Lagret',label:'Lagret',icon:'bookmark',kinds:Object.keys(KINDS),add:'reminder',sub:'Bokmerker og historikk.'}
+  saved:{title:'Lagret',label:'Lagret',icon:'bookmark',kinds:Object.keys(KINDS).filter(k=>k!=='quote'),add:'reminder',sub:'Bokmerker og historikk.'}
 };
 function matches(x){
   const q=query.trim().toLocaleLowerCase('nb');
@@ -302,14 +292,14 @@ function removeItem(id){
   }
   state.saved=state.saved.filter(t=>t!==id);state.events=state.events.filter(e=>e.id!==id);
 }
-$('itemkind').innerHTML=Object.entries(KINDS).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('');
+$('itemkind').innerHTML=Object.entries(KINDS).filter(([k])=>k!=='quote').map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('');
 $('itemcategory').innerHTML=Object.entries(CATEGORIES).map(([k,v])=>'<option value="'+k+'">'+esc(v.label)+'</option>').join('');
 $('itemkind').addEventListener('change',updateFields);
 $('itemform').addEventListener('submit',e=>{
   e.preventDefault();
   const kind=$('itemkind').value,title=$('itemtitle').value.trim(),detail=$('itemdetail').value.trim(),
     action=$('itemaction').value.trim(),category=$('itemcategory').value;
-  if(!title||!Object.hasOwn(KINDS,kind)||(kind==='tip'&&(!action||!Object.hasOwn(CATEGORIES,category)))){toast('Fyll ut de påkrevde feltene.');return}
+  if(!title||kind==='quote'||!Object.hasOwn(KINDS,kind)||(kind==='tip'&&(!action||!Object.hasOwn(CATEGORIES,category)))){toast('Fyll ut de påkrevde feltene.');return}
   const old=editing?findItem(editing):null;
   if(old?.builtin&&kind!=='tip'){toast('Ferdige tips kan redigeres som tips.');return}
   const id=editing||'personal-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
