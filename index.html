@@ -13,23 +13,26 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
+<header class="topbar">
+  <div class="topinner">
+    <button class="brand" data-route="compass" aria-label="Livstips, til kompasset"><span class="brandmark" data-icon="leaf"></span>Livstips</button>
+    <nav class="desktopnav" id="desktopnav" aria-label="Hovedmeny"></nav>
+    <button class="mobile-saved" data-route="saved" aria-label="Åpne lagret"><span data-icon="bookmark"></span>Lagret</button>
+  </div>
+</header>
 <main>
   <header class="pagehead">
-    <div>
-      <div class="brand"><span class="brandmark" data-icon="leaf"></span>Livstips</div>
-      <h1>Min oversikt</h1>
-      <p>Verdier, vaner, sitater og tips samlet på ett sted.</p>
-    </div>
-    <button class="primary" data-add="reminder"><span data-icon="plus"></span>Legg til</button>
+    <div><h1 id="pagetitle">Mitt kompass</h1><p id="pagesub"></p></div>
+    <button class="primary" id="addpage" data-add="person"><span data-icon="plus"></span>Legg til</button>
   </header>
-  <label class="sr-only" for="search">Søk i alt innhold</label>
-  <input id="search" class="search" type="search" placeholder="Søk i oversikten …">
-  <div class="filters" id="filters" aria-label="Filtrer oversikten"></div>
+  <label class="sr-only" for="search">Søk på denne siden</label>
+  <input id="search" class="search" type="search" placeholder="Søk på denne siden …">
   <p id="storagewarn" class="warning" role="alert" hidden>Lagringen kunne ikke leses eller brukes. Endringer kan gå tapt.</p>
   <div id="feed"></div>
-  <details class="history"><summary>Historikk</summary><div id="historybody"></div></details>
+  <details class="history" id="history" hidden><summary>Historikk</summary><div id="historybody"></div></details>
   <p class="note">Endringer lagres i denne nettleseren. Startforslagene kan endres eller slettes.</p>
 </main>
+<nav class="bottomnav" id="bottomnav" aria-label="Mobilmeny"></nav>
 <dialog id="editor">
   <form id="itemform">
     <div class="dialoghead"><h2 id="editorheading">Legg til noe</h2><button type="button" class="iconbtn" data-close="editor" aria-label="Lukk" data-icon="x"></button></div>

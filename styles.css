@@ -78,3 +78,25 @@ form label{display:block;margin:12px 0 5px;font-size:14px;font-weight:650}
 .tipbody{padding:8px 0 2px 16px;color:var(--muted);line-height:1.5;font-size:15px}
 .tipbody .actiontext{margin-top:7px}
 .tipactions{display:flex;align-items:center;gap:12px;margin-top:6px}
+.topbar{border-bottom:1px solid var(--line);background:var(--paper)}
+.topinner{max-width:1080px;margin:auto;min-height:68px;padding:0 22px;display:flex;align-items:center;gap:16px}
+.brand{border:0;background:transparent;padding:0}
+.desktopnav{margin-left:auto;display:flex;gap:3px;align-items:center}
+.navbtn,.mobile-saved{border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:12px;color:var(--muted);font-weight:650;font-size:14px;padding:10px 12px}
+.navbtn.active,.mobile-saved.active{background:var(--soft);color:var(--green)}
+.bottomnav,.mobile-saved{display:none}
+.pagehead{margin-bottom:17px}
+.pagehead p{margin-top:4px}
+h1{margin-top:0}
+main{padding-top:28px}
+.search{margin-bottom:16px}
+@media(max-width:880px){
+ .topinner{min-height:58px;padding:0 15px;justify-content:space-between}
+ .desktopnav{display:none}
+ .mobile-saved{display:flex;padding:8px 10px}
+ .bottomnav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;z-index:5;background:var(--paper);border-top:1px solid var(--line);padding:5px 3px calc(5px + env(safe-area-inset-bottom))}
+ .bottomnav .navbtn{flex:1;min-width:0;flex-direction:column;gap:3px;font-size:10px;padding:7px 1px;line-height:1.2}
+ .bottomnav .navbtn[data-route=saved]{display:none}
+ main{padding:21px 14px calc(88px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(75px + env(safe-area-inset-bottom))}
+}

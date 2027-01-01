@@ -114,7 +114,7 @@ function loadState(){
     };
   }catch(e){canWrite=false;storageOK=false;return initial()}
 }
-let state=loadState(), group='Alt', query='', editing=null, toastTimer;
+let state=loadState(), route='compass', query='', editing=null, toastTimer;
 // Notes supplied in the user's screenshots. Import once, so edits and deletions stick.
 const IMAGE_NOTES=[
   ['reminder','Skriv ned det som opptar meg','Jeg trenger ikke huske alt. Skriv det ned og velg ett lite steg.'],
@@ -178,10 +178,30 @@ function toggleDone(id){
   state.events=was?state.events.filter(e=>!(e.id===id&&e.day===localDay())):[...state.events,{id,day:localDay(),time:new Date().toISOString()}];
   saveAndRender(was?'Markering fjernet':'Markert som gjort i dag');
 }
+const PAGES={
+  compass:{title:'Mitt kompass',label:'Kompass',icon:'compass',kinds:['person','value','priority'],add:'person',sub:'Hvem jeg vil være, hva jeg står for og hva som betyr mest.'},
+  reminders:{title:'Mine påminnelser',label:'Påminnelser',icon:'leaf',kinds:['reminder'],add:'reminder',sub:'Tanker jeg vil huske i hverdagen.'},
+  habits:{title:'Vaner',label:'Vaner',icon:'check',kinds:['habit'],add:'habit',sub:'Små handlinger du kan krysse av hver dag.'},
+  quotes:{title:'Sitater',label:'Sitater',icon:'book',kinds:['quote'],add:'quote',sub:'Ord og tanker du vil ta vare på.'},
+  tips:{title:'Livstips',label:'Tips',icon:'spark',kinds:['tip'],add:'tip',sub:'Råd, ideer og små vaner over tid.'},
+  saved:{title:'Lagret',label:'Lagret',icon:'bookmark',kinds:Object.keys(KINDS),add:'reminder',sub:'Bokmerker og historikk.'}
+};
 function matches(x){
   const q=query.trim().toLocaleLowerCase('nb');
-  return (!q||[x.title,x.detail,x.action||'',KINDS[x.kind],CATEGORIES[x.category]?.label||''].join(' ').toLocaleLowerCase('nb').includes(q))
-    && (group==='Alt'||(group==='Mitt'?['person','value','priority','reminder'].includes(x.kind):group==='Lagret'?isSaved(x.id):KINDS[x.kind]===group));
+  return PAGES[route].kinds.includes(x.kind)&&(route!=='saved'||isSaved(x.id))&&
+    (!q||[x.title,x.detail,x.action||'',KINDS[x.kind],CATEGORIES[x.category]?.label||''].join(' ').toLocaleLowerCase('nb').includes(q));
+}
+function navHTML(){
+  return Object.entries(PAGES).map(([id,p])=>'<button class="navbtn '+(id===route?'active':'')+'" data-route="'+id+'" '+(id===route?'aria-current="page"':'')+'>'+icon(p.icon)+'<span>'+esc(p.label)+'</span></button>').join('');
+}
+function navigate(id){
+  if(!Object.hasOwn(PAGES,id))return;
+  if(route!==id){route=id;query='';$('search').value='';if(location.hash!=='#'+id)location.hash=id;render();window.scrollTo(0,0)}
+}
+function readRoute(){
+  const hash=location.hash.slice(1), id=Object.hasOwn(PAGES,hash)?hash:({today:'tips',explore:'tips',history:'saved'}[hash]||'compass');
+  if(route!==id){route=id;query='';$('search').value='';window.scrollTo(0,0)}
+  render();
 }
 function bookmark(id){
   return '<button class="iconbtn bookmark '+(isSaved(id)?'selected':'')+'" data-save="'+esc(id)+'" aria-label="'+(isSaved(id)?'Fjern fra lagret':'Lagre')+'" aria-pressed="'+isSaved(id)+'">'+icon('bookmark')+'</button>';
@@ -200,7 +220,7 @@ function itemRow(x){
 }
 function tipRow(x){
   const id=esc(x.id);
-  return '<details class="tiprow"><summary>'+esc(x.title)+'</summary><div class="tipbody">'+
+  return '<details class="tiprow" data-tip="'+id+'"><summary>'+esc(x.title)+'</summary><div class="tipbody">'+
     (x.detail?'<p>'+esc(x.detail)+'</p>':'')+
     (x.action?'<p class="actiontext"><b>'+(x.id.startsWith('perspective-')?'Over tid':'Prøv')+'</b> '+esc(x.action)+'</p>':'')+
     '<span class="itemmeta">'+esc(CATEGORIES[x.category]?.label||'Hverdagsvaner')+'</span>'+
@@ -215,8 +235,8 @@ function groupCard(kind,items){
 }
 function feedHTML(){
   const items=allItems().filter(matches);
-  if(!items.length)return '<p class="emptyline">Ingen treff. Prøv et annet søk eller legg til noe nytt.</p>';
-  return Object.keys(KINDS).map(kind=>groupCard(kind,items.filter(x=>x.kind===kind))).join('');
+  if(!items.length)return '<p class="emptyline">'+(query?'Ingen treff. Prøv et annet søk.':route==='saved'?'Ingen bokmerker ennå. Lagre et tips med bokmerket.':'Ingen notater her ennå. Trykk Legg til for å starte.')+'</p>';
+  return PAGES[route].kinds.map(kind=>groupCard(kind,items.filter(x=>x.kind===kind))).join('');
 }
 function historyHTML(){
   const events=[...state.events].reverse().map(e=>({e,item:findItem(e.id)})).filter(x=>x.item);
@@ -224,9 +244,13 @@ function historyHTML(){
 }
 function render(){
   document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-  $('filters').innerHTML=GROUPS.map(g=>'<button class="chip '+(group===g.label?'active':'')+'" data-filter="'+g.label+'" aria-pressed="'+(group===g.label)+'">'+g.label+'</button>').join('');
+  $('desktopnav').innerHTML=navHTML();$('bottomnav').innerHTML=navHTML();
+  $('pagetitle').textContent=PAGES[route].title;$('pagesub').textContent=PAGES[route].sub;
+  $('addpage').dataset.add=PAGES[route].add;$('addpage').hidden=route==='saved';
+  const expanded=new Set([...document.querySelectorAll('details.tiprow[open]')].map(el=>el.dataset.tip));
   $('feed').innerHTML=feedHTML();
-  $('historybody').innerHTML=historyHTML();
+  document.querySelectorAll('details.tiprow').forEach(el=>{if(expanded.has(el.dataset.tip))el.open=true});
+  $('historybody').innerHTML=historyHTML();$('history').hidden=route!=='saved';
   $('storagewarn').hidden=storageOK;
 }
 function openEditor(kind='reminder',id=null){
@@ -278,7 +302,10 @@ $('itemform').addEventListener('submit',e=>{
     else state.extras.push({id,kind,title,detail});
   }
   $('editor').close();
-  if(!editing){group='Alt';query='';$('search').value=''}
+  if(!editing || !PAGES[route].kinds.includes(kind)){
+    const next=Object.keys(PAGES).find(k=>k!=='saved'&&PAGES[k].kinds.includes(kind))||'compass';
+    query='';$('search').value='';navigate(next);
+  }
   saveAndRender('Lagret');
 });
 $('removeitem').addEventListener('click',()=>{
@@ -287,7 +314,7 @@ $('removeitem').addEventListener('click',()=>{
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.filter){group=d.filter;render()}
+  if(d.route){navigate(d.route)}
   else if(d.add){openEditor(d.add)}
   else if(d.edit){openEditor(null,d.edit)}
   else if(d.save){toggleSaved(d.save)}
@@ -298,7 +325,8 @@ $('search').addEventListener('input',e=>{query=e.target.value;$('feed').innerHTM
 $('editor').addEventListener('click',e=>{
   if(e.target===$('editor')){const r=$('editor').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('editor').close()}
 });
-render();
+window.addEventListener('hashchange',readRoute);
+readRoute();
 setInterval(()=>{const day=localDay();if(day!==lastDay){lastDay=day;render()}},60000);
 let lastDay=localDay();
 if ('serviceWorker' in navigator && location.protocol==='https:') {
