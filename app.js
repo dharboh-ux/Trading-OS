@@ -150,6 +150,28 @@ if(!state.imageNotesImported){
 }
 
 const $=id=>document.getElementById(id);
+// Additional notes supplied in the latest screenshots.
+const MORE_HABITS=[
+  ['note-hops','100 hopp for å starte dagen','Start med bevegelse og en følelse av mestring. Velg en roligere variant hvis det passer kroppen bedre.'],
+  ['note-walk','En tur ute','Gå en tur ute i det fri når det passer.'],
+  ['note-jan','Tenk på Jan','Når negative eller late tanker dukker opp, kan jeg kalle dem Jan. Jeg kan legge merke til dem og velge hva Darian vil gjøre videre.'],
+  ['note-phone','Mindre unødvendig telefonbruk','Legg bort telefonen når den distraherer meg. Bruk notatene mine som oversikt.']
+].map(([id,title,detail])=>({id,kind:'habit',title,detail}));
+const MORE_REMINDERS=[
+  ['note-simple','Hold dagen enkel','Jeg trenger ikke overkomplisere dagene mine.'],
+  ['note-start','Start med noe som gir mestring','For eksempel 10 hopp eller litt rolig bevegelse hvis det passer. En god start kan gjøre resten av dagen lettere.'],
+  ['note-plan','Lag en enkel plan','Velg få oppgaver. Eksempel: én time spansk med en pause på 10 minutter etter 30 minutter.'],
+  ['note-reward','Sett av tid til noe hyggelig','Planlegg tid til en serie, et spill eller noe annet jeg liker etter dagens oppgaver.']
+].map(([id,title,detail])=>({id,kind:'reminder',title,detail}));
+if(!state.moreNotesImported){
+  const ids=new Set([...state.compass,...state.extras].map(x=>x.id));
+  state.extras.push(...MORE_HABITS.filter(x=>!ids.has(x.id)));
+  state.compass.push(...MORE_REMINDERS.filter(x=>!ids.has(x.id)));
+  state.moreNotesImported=true;
+  if(canWrite){
+    try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){storageOK=false}
+  }
+}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2500)}
 function persist(){
   if(!canWrite){toast('Kunne ikke lese lagringen. Endringer er ikke lagret.');return false}
