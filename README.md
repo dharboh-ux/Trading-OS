@@ -1,26 +1,20 @@
 # Livstips
 
-En mobilvennlig app med daglige livstips, egne tips, favoritter og historikk. Temaene er relasjoner, egenomsorg, læring og utvikling, glede og balanse og hverdagsvaner.
+En mobilvennlig app for personlige verdier og daglig inspirasjon.
 
-## Åpne appen
+## Mitt kompass
 
-Bruk GitHub Pages med **Settings → Pages → Deploy from a branch → main → /(root)**. Åpne Pages-adressen på iPhone i Safari. Velg Del → Legg til på hjemskjermen.
+Forsiden samler hvem du vil være, verdiene dine og egne påminnelser. Trykk «Legg til noe» eller pluss ved en seksjon. Trykk på et notat for å endre eller slette det. Startpunktene er forslag som kan redigeres eller fjernes.
 
-## Bruk
+## Tips og samling
 
-- **I dag** viser tre tips som skifter etter lokal dato.
-- **Utforsk** lar deg søke, velge tema og legge til egne tips.
-- **Lagret** viser bokmerkene dine.
-- **Historikk** viser handlinger du har markert som gjort.
+- I dag viser tre tips som skifter etter lokal dato.
+- Tips har søk, kategorier og egne tips.
+- Samling viser bokmerker og historikk.
+- Små vaner over tid viser eksempler på hvor mye tid korte daglige vaner blir til.
 
-Favoritter, egne tips og historikk lagres lokalt i nettleseren. De synkroniseres ikke mellom enheter. Sletting av nettstedsdata kan fjerne dem. Appen kan brukes uten nett etter at filene er bufret av service workeren. Ved oppdatering av appen bør cacheversjonen i sw.js økes.
+Notater, favoritter og historikk lagres lokalt i nettleseren med samme lagringsnøkkel som før. De synkroniseres ikke mellom enheter. Sletting av nettstedsdata kan fjerne dem.
 
-## Filer
+## GitHub Pages
 
-- index.html – appens struktur
-- styles.css – design og mobiltilpasning
-- app.js – tips og funksjoner
-- manifest.webmanifest og ikoner – hjemskjerm
-- sw.js – frakoblet bruk
-
-Ingen tradingkonto, API-nøkkel eller ekstern tjeneste er nødvendig.
+Bruk Settings → Pages → Deploy from a branch → main → /(root). Åpne Pages-adressen i Safari og velg Del → Legg til på hjemskjermen. Appen kan brukes uten nett etter at service workeren har bufret filene. Øk cacheversjonen i sw.js ved senere oppdateringer.

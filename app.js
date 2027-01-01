@@ -63,89 +63,137 @@ function dailyTips(d=new Date()){
   });
 }
 const STORAGE_KEY='livstips.v1';
-function initialState(){return {saved:[],events:[],custom:[]}}
-let storageOK=true;
+const COMPASS_SECTIONS={
+  person:{label:'Hvem jeg vil være',hint:'Hvordan ønsker jeg å møte meg selv og andre?',icon:'heart'},
+  value:{label:'Dette står jeg for',hint:'Verdier jeg vil la valgene mine følge.',icon:'compass'},
+  reminder:{label:'Mine påminnelser',hint:'Tanker jeg vil ta med meg i hverdagen.',icon:'leaf'}
+};
+function starterCompass(){
+  return [
+    {id:'start-1',kind:'person',title:'En som lytter og viser omtanke',detail:'Jeg vil huske det folk forteller og følge opp senere.'},
+    {id:'start-2',kind:'person',title:'En trygg kjæreste og venn',detail:'Jeg vil sette av tid til menneskene jeg er glad i.'},
+    {id:'start-3',kind:'value',title:'Vennlighet',detail:'Møte folk med varme, også i små situasjoner.'},
+    {id:'start-4',kind:'value',title:'Takknemlighet',detail:'Legge merke til det gode og si takk.'},
+    {id:'start-5',kind:'value',title:'Hjelpsomhet',detail:'Hjelpe når jeg kan, uten å forvente noe tilbake.'},
+    {id:'start-6',kind:'reminder',title:'Gi plass til humor',detail:'Jeg kan ta livet litt lettere og le når det passer.'},
+    {id:'start-7',kind:'reminder',title:'Små steg over tid',detail:'Fem minutter om dagen blir over 30 timer på ett år.'}
+  ];
+}
+function initialState(){return {saved:[],events:[],custom:[],compass:starterCompass()}}
+let storageOK=true, canWrite=true;
 function loadState(){
-  try {
+  try{
     const raw=localStorage.getItem(STORAGE_KEY);
     if(!raw)return initialState();
     const s=JSON.parse(raw);
-    return {saved:Array.isArray(s.saved)?s.saved.filter(x=>typeof x==='string'):[],
+    if(!s || typeof s!=='object' || Array.isArray(s))throw Error('Ugyldig lagring');
+    return {...s,
+      saved:Array.isArray(s.saved)?s.saved.filter(x=>typeof x==='string'):[],
       events:Array.isArray(s.events)?s.events.filter(x=>x && typeof x.id==='string' && typeof x.day==='string'):[],
-      custom:Array.isArray(s.custom)?s.custom.filter(x=>x && typeof x.id==='string' && Object.hasOwn(CATEGORIES,x.category) && typeof x.title==='string' && typeof x.why==='string' && typeof x.action==='string'):[]};
-  }catch(e){storageOK=false;return initialState()}
+      custom:Array.isArray(s.custom)?s.custom.filter(x=>x && typeof x.id==='string' && Object.hasOwn(CATEGORIES,x.category) && typeof x.title==='string' && typeof x.why==='string' && typeof x.action==='string'):[],
+      compass:Array.isArray(s.compass)?s.compass.filter(x=>x && typeof x.id==='string' && Object.hasOwn(COMPASS_SECTIONS,x.kind) && typeof x.title==='string' && typeof x.detail==='string'):starterCompass()
+    };
+  }catch(e){storageOK=false;canWrite=false;return initialState()}
 }
-let state=loadState(), route='today', filter='all', query='', selected=null, lastDay=localDay(), toastTimer;
+let state=loadState(), route='compass', filter='all', query='', selected=null, editing=null, lastDay=localDay(), toastTimer;
 const $=id=>document.getElementById(id);
-function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false;toast('Kunne ikke lagre på denne enheten.')}}
-function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
+function toast(msg){
+  $('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2400);
+}
+function persist(){
+  if(!canWrite){toast('Lagringen kunne ikke leses. Endringer er ikke lagret.');return false}
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));storageOK=true;return true}
+  catch(e){storageOK=false;toast('Kunne ikke lagre på denne enheten.');return false}
+}
 function allTips(){return [...TIPS,...state.custom]}
 function findTip(id){return allTips().find(t=>t.id===id)}
 function done(id){return state.events.some(e=>e.id===id && e.day===localDay())}
 function saved(id){return state.saved.includes(id)}
 function toggleSave(id){
   if(!findTip(id))return;
-  const was=saved(id);
-  state.saved=was?state.saved.filter(x=>x!==id):[...state.saved,id];
-  persist();render();refreshDetail();toast(was?'Fjernet fra lagret':'Lagret til senere');
+  const was=saved(id);state.saved=was?state.saved.filter(x=>x!==id):[...state.saved,id];
+  const ok=persist();render();refreshDetail();if(ok)toast(was?'Fjernet fra lagret':'Lagret til senere');
 }
 function toggleDone(id){
   if(!findTip(id))return;
   const was=done(id);
   state.events=was?state.events.filter(e=>!(e.id===id && e.day===localDay())):[...state.events,{id,day:localDay(),time:new Date().toISOString()}];
-  persist();render();refreshDetail();toast(was?'Markert som ikke gjort':'Fin liten handling gjennomført!');
+  const ok=persist();render();refreshDetail();if(ok)toast(was?'Markert som ikke gjort':'Markert som gjort');
 }
-const NAV=[['today','I dag','home'],['explore','Utforsk','compass'],['saved','Lagret','bookmark'],['history','Historikk','history']];
-function navHTML(){return NAV.map(([id,label,ico])=>'<button class="navbtn '+(route===id?'active':'')+'" data-route="'+id+'" '+(route===id?'aria-current="page"':'')+'>'+icon(ico)+label+'</button>').join('')}
+const NAV=[['compass','Kompass','compass'],['today','I dag','sun'],['explore','Tips','book'],['saved','Samling','bookmark']];
+const ROUTES=['compass','today','explore','saved','history','perspective'];
+function activeNav(){return route==='history'?'saved':route==='perspective'?'compass':route}
+function navHTML(){return NAV.map(([id,label,ico])=>'<button class="navbtn '+(activeNav()===id?'active':'')+'" data-route="'+id+'" '+(activeNav()===id?'aria-current="page"':'')+'>'+icon(ico)+label+'</button>').join('')}
 function tag(cat){const c=CATEGORIES[cat];return '<span class="tag">'+icon(c.icon)+esc(c.label)+'</span>'}
 function saveButton(id){return '<button class="iconbtn '+(saved(id)?'saved':'')+'" data-save="'+esc(id)+'" aria-label="'+(saved(id)?'Fjern fra lagret':'Lagre tips')+'" aria-pressed="'+saved(id)+'">'+icon('bookmark')+'</button>'}
-function card(t){return '<article class="card"><span class="caticon '+CATEGORIES[t.category].color+'">'+icon(CATEGORIES[t.category].icon)+'</span><span class="note" style="margin-top:8px;font-size:12px">'+esc(CATEGORIES[t.category].label)+'</span><h3>'+esc(t.title)+'</h3><p>'+esc(t.why)+'</p><div class="cardfoot"><button class="textbtn" data-detail="'+esc(t.id)+'">Se handling '+icon('arrow')+'</button>'+saveButton(t.id)+'</div></article>'}
-function landscape(){return `<div class="landscape" aria-hidden="true"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
-<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#376b59"/><stop offset="1" stop-color="#a9b98b"/></linearGradient></defs>
-<path fill="url(#sky)" d="M0 0h400v300H0z"/>
-<circle cx="288" cy="76" r="36" fill="#f4d88b"/>
-<path d="M0 190 76 119 126 154 210 81 300 168 350 130 400 164V300H0Z" fill="#829d80"/>
-<path d="m168 118 42-37 43 42-42-17-17 15z" fill="#d0d7b1"/>
-<path d="M0 216Q78 146 162 194T305 166Q357 147 400 180V300H0Z" fill="#527d64"/>
-<path d="M0 246q76-58 162-22t143-12q55-34 95-10v98H0Z" fill="#315e49"/>
-<path d="M0 280q80-42 178-17t222-30v67H0Z" fill="#204a39"/>
-<g fill="#254d3d"><path d="m342 182-13 27h7l-12 20h36l-12-20h7z"/><path d="m369 165-17 34h8l-14 24h46l-14-24h8z"/></g>
-</svg></div>`}
+function card(t){return '<article class="tipcard"><div class="tiptop">'+tag(t.category)+saveButton(t.id)+'</div><h3>'+esc(t.title)+'</h3><p>'+esc(t.why)+'</p><button class="textbtn" data-detail="'+esc(t.id)+'">Se handling '+icon('arrow')+'</button></article>'}
+function heading(kicker,title,description){
+  return '<div class="pagehead"><p class="eyebrow">'+esc(kicker)+'</p><h1>'+esc(title)+'</h1><p class="sub">'+esc(description)+'</p></div>';
+}
+function compassPage(){
+  const sections=Object.entries(COMPASS_SECTIONS).map(([kind,c])=>{
+    const items=state.compass.filter(x=>x.kind===kind);
+    return '<section class="compasssection"><div class="sectionhead"><div><h2>'+esc(c.label)+'</h2><p class="sectionhint">'+esc(c.hint)+'</p></div><button class="iconbtn addbtn" data-add="'+kind+'" aria-label="Legg til i '+esc(c.label)+'">'+icon('plus')+'</button></div>'+
+    '<div class="entries">'+(items.length?items.map(x=>'<button class="entry" data-edit="'+esc(x.id)+'"><span class="entrytext"><strong>'+esc(x.title)+'</strong>'+(x.detail?'<span>'+esc(x.detail)+'</span>':'')+'</span><span class="editlabel">Endre</span></button>').join(''):'<p class="emptyline">Ingen notater ennå.</p>')+'</div></section>';
+  }).join('');
+  return heading('Din personlige samling','Mitt kompass','Hvem du vil være, hva du står for, og det du vil huske.')+
+    '<div class="compasstools"><button class="primary" data-add="person">'+icon('plus')+'Legg til noe</button></div>'+
+    '<div class="compasssections">'+sections+'</div>'+
+    '<button class="perspectivelink" data-route="perspective"><span class="perspectiveicon">'+icon('spark')+'</span><span><strong>Små vaner over tid</strong><small>Se hva noen få minutter om dagen kan bli.</small></span>'+icon('arrow')+'</button>'+
+    '<p class="note">Startpunktene er forslag du kan endre eller slette. Legg til nye tanker når du kommer på dem.</p>';
+}
 function todayPage(){
-  const tips=dailyTips(), t=tips[0];
-  return '<div class="pagehead"><p class="eyebrow">Små steg i hverdagen</p><h1>God dag!</h1><p class="sub">Litt inspirasjon til deg selv og menneskene rundt deg.</p></div>'+
-  '<section class="hero">'+landscape()+'<div class="herocontent">'+tag(t.category)+'<h2>'+esc(t.title)+'</h2><p>'+esc(t.why)+'</p><div class="heroaction"><strong>Prøv dette i dag</strong><span>'+esc(t.action)+'</span></div><div class="actions">'+
-  '<button class="primary" data-done="'+t.id+'">'+icon('check')+(done(t.id)?'Gjort i dag':'Marker som gjort')+'</button>'+
-  '<button class="herooutline" data-save="'+t.id+'" aria-pressed="'+saved(t.id)+'">'+icon('bookmark')+(saved(t.id)?'Lagret':'Lagre')+'</button></div></div></section>'+
-  '<section class="section"><div class="sectionhead"><h2>Flere tips i dag</h2><button class="textbtn" data-route="explore">Utforsk '+icon('arrow')+'</button></div><div class="grid">'+tips.slice(1).map(card).join('')+'</div></section>'+
-  '<section class="section"><div class="sectionhead"><h2>Finn et tema</h2></div><div class="catgrid">'+Object.entries(CATEGORIES).map(([id,c])=>'<button class="catbtn" data-cat="'+id+'"><span class="caticon '+c.color+'">'+icon(c.icon)+'</span>'+esc(c.label)+'</button>').join('')+'</div></section>'+
-  '<p class="note">Nye tips hver dag. Velg det som passer deg og dagen din.</p>';
+  const tips=dailyTips(),t=tips[0];
+  return heading('Daglig inspirasjon','I dag','Et lite tips du kan ta med deg videre.')+
+  '<section class="feature">'+tag(t.category)+'<h2>'+esc(t.title)+'</h2><p>'+esc(t.why)+'</p><div class="taskbox"><strong>Prøv dette</strong>'+esc(t.action)+'</div>'+
+  '<div class="actions"><button class="primary" data-done="'+t.id+'">'+icon('check')+(done(t.id)?'Gjort i dag':'Marker som gjort')+'</button><button class="secondary" data-save="'+t.id+'">'+icon('bookmark')+(saved(t.id)?'Lagret':'Lagre')+'</button></div></section>'+
+  '<section class="section"><h2>Flere tips i dag</h2><div class="tiplist">'+tips.slice(1).map(card).join('')+'</div></section>'+
+  '<button class="perspectivelink" data-route="perspective"><span class="perspectiveicon">'+icon('spark')+'</span><span><strong>Små vaner over tid</strong><small>Se noen eksempler på akkumulert tid.</small></span>'+icon('arrow')+'</button>';
 }
 function exploreResults(){
   const q=query.trim().toLocaleLowerCase('nb');
   const list=allTips().filter(t=>(filter==='all'||t.category===filter)&&(!q||[t.title,t.why,t.action,CATEGORIES[t.category].label].join(' ').toLocaleLowerCase('nb').includes(q)));
-  return list.length?'<div class="grid">'+list.map(card).join('')+'</div>':'<div class="empty">Ingen tips passer søket. Prøv et annet ord eller tema.</div>';
+  return list.length?'<div class="tiplist">'+list.map(card).join('')+'</div>':'<p class="emptyline">Ingen tips passer søket.</p>';
 }
-function explorePage(){return '<div class="pagehead headrow"><div><p class="eyebrow">Tipsbibliotek</p><h1>Utforsk</h1></div><button class="secondary" data-new="1">'+icon('plus')+'Eget tips</button></div>'+
-  '<label for="search" class="eyebrow">Søk i tips</label><input class="search" id="search" type="search" placeholder="Søk etter et tips …" value="'+esc(query)+'">'+
-  '<div class="filters" aria-label="Velg tema">'+[['all',{label:'Alle'}],...Object.entries(CATEGORIES)].map(([id,c])=>'<button class="chip '+(filter===id?'active':'')+'" data-filter="'+id+'" aria-pressed="'+(filter===id)+'">'+esc(c.label)+'</button>').join('')+'</div><div id="results">'+exploreResults()+'</div>'}
-function savedPage(){
-  const list=allTips().filter(t=>saved(t.id));
-  return '<div class="pagehead"><p class="eyebrow">Din samling</p><h1>Lagret</h1><p class="sub">Tips du vil finne igjen senere.</p></div>'+
-  (list.length?'<div class="grid">'+list.map(card).join('')+'</div>':'<div class="empty">Du har ingen lagrede tips ennå. Trykk på bokmerket på et tips for å lagre det.</div>');
+function explorePage(){
+  return heading('Tipsbibliotek','Utforsk tips','Finn et tema eller skriv ditt eget tips.')+
+  '<button class="secondary" data-new="1">'+icon('plus')+'Eget tips</button>'+
+  '<label for="search" class="fieldlabel">Søk i tips</label><input class="search" id="search" type="search" placeholder="Søk etter et tips …" value="'+esc(query)+'">'+
+  '<div class="filters" aria-label="Velg tema">'+[['all',{label:'Alle'}],...Object.entries(CATEGORIES)].map(([id,c])=>'<button class="chip '+(filter===id?'active':'')+'" data-filter="'+id+'" aria-pressed="'+(filter===id)+'">'+esc(c.label)+'</button>').join('')+'</div><div id="results">'+exploreResults()+'</div>';
 }
-function historyPage(){
-  const events=[...state.events].reverse().filter(e=>findTip(e.id));
-  return '<div class="pagehead"><p class="eyebrow">Små handlinger</p><h1>Historikk</h1><p class="sub">Her ser du tipsene du har markert som gjort.</p></div>'+
-  (events.length?events.map(e=>{const t=findTip(e.id);return '<div class="historyrow"><span class="caticon '+CATEGORIES[t.category].color+'">'+icon('check')+'</span><div><strong>'+esc(t.title)+'</strong><small>'+esc(e.day)+'</small></div><button class="textbtn" data-detail="'+esc(t.id)+'">Se '+icon('arrow')+'</button></div>'}).join(''):'<div class="empty">Historikken er tom. Marker en handling som gjort, så dukker den opp her.</div>');
+function collectionPage(){
+  const history=route==='history',list=allTips().filter(t=>saved(t.id)),events=[...state.events].reverse().filter(e=>findTip(e.id));
+  const tabs='<div class="filters"><button class="chip '+(!history?'active':'')+'" data-route="saved">Lagret</button><button class="chip '+(history?'active':'')+'" data-route="history">Historikk</button></div>';
+  const content=history?(events.length?'<div class="entries">'+events.map(e=>'<button class="entry" data-detail="'+esc(e.id)+'"><span class="entrytext"><strong>'+esc(findTip(e.id).title)+'</strong><span>'+esc(e.day)+'</span></span>'+icon('arrow')+'</button>').join('')+'</div>':'<p class="emptyline">Ingen handlinger markert ennå.</p>'):
+  (list.length?'<div class="tiplist">'+list.map(card).join('')+'</div>':'<p class="emptyline">Trykk på bokmerket på et tips for å lagre det.</p>');
+  return heading('Din samling','Samling','Lagrede tips og handlinger du har gjort.')+tabs+content;
+}
+function perspectivePage(){
+  const examples=[
+    ['Håndstående','5 minutter daglig','30 t 25 min på ett år','40 år med samme rytme tilsvarer omtrent 1 217 timer. Øv rolig og ta pauser når du trenger det.'],
+    ['Lesing','10 minutter daglig','60 t 50 min på ett år','Små lesestunder kan bli mange timer med fordypning.'],
+    ['Språk','15 minutter daglig','91 t 15 min på ett år','Bruk litt tid på å hente frem ord du allerede har lært.'],
+    ['Kontakt','5 minutter daglig','30 t 25 min på ett år','Bruk et lite øyeblikk på å følge opp noen du er glad i.']
+  ];
+  return heading('Perspektiv','Små vaner over tid','Se hvor mye tid små handlinger kan bli til.')+
+  '<div class="entries">'+examples.map(([title,habit,total,detail])=>'<article class="example"><p class="eyebrow">'+esc(title)+'</p><h2>'+esc(total)+'</h2><p><strong>'+esc(habit)+'</strong></p><p>'+esc(detail)+'</p></article>').join('')+'</div>'+
+  '<p class="note">Regnet med 365 dager per år. Tallene viser samlet tid, og utvikling avhenger av hvordan du øver.</p>'+
+  '<button class="primary" data-add="reminder">'+icon('plus')+'Legg til egen påminnelse</button>';
 }
 function render(){
   document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
   $('desktopnav').innerHTML=navHTML();$('bottomnav').innerHTML=navHTML();
   $('todaydate').textContent=new Intl.DateTimeFormat('nb-NO',{day:'numeric',month:'long'}).format(new Date());
-  $('main').innerHTML=({today:todayPage,explore:explorePage,saved:savedPage,history:historyPage}[route])()+
-    (!storageOK?'<p class="note" role="alert">Lagring er utilgjengelig i denne nettleseren. Endringer kan forsvinne når du lukker siden.</p>':'');
+  $('main').innerHTML=({compass:compassPage,today:todayPage,explore:explorePage,saved:collectionPage,history:collectionPage,perspective:perspectivePage}[route])()+
+  (!storageOK?'<p class="note" role="alert">Lagringen er utilgjengelig eller kunne ikke leses. Endringer kan gå tapt.</p>':'');
 }
+function navigate(next){
+  if(!ROUTES.includes(next))return;
+  route=next;if(location.hash!=='#'+next)location.hash=next;
+  render();window.scrollTo(0,0);
+}
+function readRoute(){const r=location.hash.slice(1);route=ROUTES.includes(r)?r:'compass';render()}
 function showDetail(id){if(!findTip(id))return;selected=id;refreshDetail();if(!$('detail').open)$('detail').showModal()}
 function refreshDetail(){
   if(!selected)return;const t=findTip(selected);if(!t)return;
@@ -155,17 +203,23 @@ function refreshDetail(){
   '<button class="secondary" data-save="'+esc(t.id)+'">'+icon('bookmark')+(saved(t.id)?'Lagret':'Lagre')+'</button></div>'+
   (t.id.startsWith('custom-')?'<button class="textbtn" data-delete="'+esc(t.id)+'">Slett eget tips</button>':'');
 }
-function navigate(next){
-  if(!NAV.some(n=>n[0]===next))return;
-  route=next;if(location.hash!=='#'+next)location.hash=next;
-  render();window.scrollTo(0,0);
+function openCompass(kind,id=null){
+  const item=id?state.compass.find(x=>x.id===id):null;
+  if(id&&!item)return;
+  editing=id;
+  $('compassform').reset();
+  $('compassheading').textContent=item?'Endre notat':'Legg til i kompasset';
+  $('compasskind').value=item?item.kind:(Object.hasOwn(COMPASS_SECTIONS,kind)?kind:'person');
+  $('compasstitle').value=item?item.title:'';
+  $('compassdetail').value=item?item.detail:'';
+  $('removecompass').hidden=!item;
+  $('compasseditor').showModal();
 }
-function readRoute(){const r=location.hash.slice(1);route=NAV.some(n=>n[0]===r)?r:'today';render()}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  const d=b.dataset;
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.route){navigate(d.route)}
-  else if(d.cat){filter=d.cat;query='';navigate('explore')}
+  else if(d.add){openCompass(d.add)}
+  else if(d.edit){openCompass(null,d.edit)}
   else if(d.filter){filter=d.filter;render()}
   else if(d.detail){showDetail(d.detail)}
   else if(d.save){toggleSave(d.save)}
@@ -175,26 +229,41 @@ document.addEventListener('click',e=>{
   else if(d.delete && d.delete.startsWith('custom-')){
     if(!confirm('Vil du slette dette tipset og historikken for det?'))return;
     const id=d.delete;state.custom=state.custom.filter(t=>t.id!==id);state.saved=state.saved.filter(x=>x!==id);state.events=state.events.filter(x=>x.id!==id);
-    persist();$('detail').close();selected=null;render();toast('Tips slettet');
+    const ok=persist();$('detail').close();selected=null;render();if(ok)toast('Tips slettet');
   }
 });
 document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;$('results').innerHTML=exploreResults()}});
 $('tipcat').innerHTML=Object.entries(CATEGORIES).map(([k,c])=>'<option value="'+k+'">'+esc(c.label)+'</option>').join('');
+$('compasskind').innerHTML=Object.entries(COMPASS_SECTIONS).map(([k,c])=>'<option value="'+k+'">'+esc(c.label)+'</option>').join('');
+$('compassform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const kind=$('compasskind').value,title=$('compasstitle').value.trim(),detail=$('compassdetail').value.trim();
+  if(!Object.hasOwn(COMPASS_SECTIONS,kind)||!title)return;
+  if(editing){const item=state.compass.find(x=>x.id===editing);if(!item)return;Object.assign(item,{kind,title,detail})}
+  else state.compass.push({id:'personal-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),kind,title,detail});
+  const ok=persist();$('compasseditor').close();render();if(ok)toast('Notat lagret');
+});
+$('removecompass').addEventListener('click',()=>{
+  if(!editing||!confirm('Vil du slette dette notatet?'))return;
+  state.compass=state.compass.filter(x=>x.id!==editing);
+  const ok=persist();$('compasseditor').close();render();if(ok)toast('Notat slettet');
+});
 $('tipform').addEventListener('submit',e=>{
   e.preventDefault();
-  const title=$('tiptitle').value.trim(), why=$('tipwhy').value.trim(), action=$('tipaction').value.trim(), category=$('tipcat').value;
+  const title=$('tiptitle').value.trim(),why=$('tipwhy').value.trim(),action=$('tipaction').value.trim(),category=$('tipcat').value;
   if(!title||!why||!action||!Object.hasOwn(CATEGORIES,category)){toast('Fyll ut alle feltene.');return}
-  const id='custom-'+Date.now()+'-'+Math.random().toString(36).slice(2,10);
-  state.custom.push({id,title,why,action,category});persist();$('editor').close();filter='all';query='';render();toast('Ditt tips er lagret');
+  state.custom.push({id:'custom-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),title,why,action,category});
+  const ok=persist();$('editor').close();filter='all';query='';render();if(ok)toast('Ditt tips er lagret');
 });
 $('detail').addEventListener('close',()=>{selected=null});
-for(const id of ['detail','editor'])$(id).addEventListener('click',e=>{if(e.target===$(id)){const r=$(id).getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$(id).close()}});
+for(const id of ['detail','editor','compasseditor'])$(id).addEventListener('click',e=>{
+  if(e.target===$(id)){const r=$(id).getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$(id).close()}
+});
 window.addEventListener('hashchange',readRoute);
 function checkDay(){if(localDay()!==lastDay){lastDay=localDay();render()}}
 document.addEventListener('visibilitychange',checkDay);
 setInterval(checkDay,60000);
 readRoute();
-
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && location.protocol==='https:') {
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 }

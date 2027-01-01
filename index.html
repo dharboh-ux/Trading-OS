@@ -15,7 +15,7 @@
 <body>
 <header class="topbar">
   <div class="topinner">
-    <a class="brand" href="#today" aria-label="Livstips, til forsiden"><span class="brandmark" data-icon="leaf"></span><span>Livstips</span></a>
+    <a class="brand" href="#compass" aria-label="Livstips, til forsiden"><span class="brandmark" data-icon="leaf"></span><span>Livstips</span></a>
     <nav class="desktopnav" aria-label="Hovedmeny" id="desktopnav"></nav>
     <span class="todaydate" id="todaydate"></span>
   </div>
@@ -31,6 +31,15 @@
     <label for="tipwhy">Hvorfor er det nyttig?</label><textarea id="tipwhy" maxlength="400" required rows="3"></textarea>
     <label for="tipaction">En liten handling</label><textarea id="tipaction" maxlength="250" required rows="2"></textarea>
     <button class="primary" type="submit">Lagre eget tips</button>
+  </form>
+</dialog>
+<dialog id="compasseditor">
+  <form id="compassform">
+    <div class="dialoghead"><h2 id="compassheading">Legg til i kompasset</h2><button type="button" class="iconbtn" data-close="compasseditor" aria-label="Lukk" data-icon="x"></button></div>
+    <label for="compasskind">Plassering</label><select id="compasskind"></select>
+    <label for="compasstitle">Tittel</label><input id="compasstitle" required maxlength="90" placeholder="For eksempel «Jeg vil være en god lytter»">
+    <label for="compassdetail">Utdyping (valgfritt)</label><textarea id="compassdetail" rows="3" maxlength="500" placeholder="Hva betyr det for deg?"></textarea>
+    <div class="formactions"><button type="button" id="removecompass" class="danger" hidden>Slett</button><button class="primary" type="submit">Lagre</button></div>
   </form>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
